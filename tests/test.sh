@@ -54,6 +54,27 @@ assert_scheduled_status 0 "$tmp_dir/success"
 assert_scheduled_status 1 "$tmp_dir/failure"
 assert_scheduled_status 2 "$tmp_dir/attention"
 
+# A denied terminal-notifier permission must fall back to osascript.
+notify_bin="$tmp_dir/notify-bin"
+notify_log="$tmp_dir/notify.log"
+mkdir -p "$notify_bin"
+cat >"$notify_bin/terminal-notifier" <<EOF
+#!/usr/bin/env bash
+printf 'terminal-notifier\n' >> "$notify_log"
+exit 1
+EOF
+cat >"$notify_bin/osascript" <<EOF
+#!/usr/bin/env bash
+printf 'osascript\n' >> "$notify_log"
+cat >/dev/null
+EOF
+chmod +x "$notify_bin/terminal-notifier" "$notify_bin/osascript"
+SKILL_UPDATE_PATH="$notify_bin:/usr/bin:/bin" \
+SKILL_UPDATE_OSASCRIPT="$notify_bin/osascript" \
+  "$runner" --test-notification
+grep -Fxq 'terminal-notifier' "$notify_log"
+grep -Fxq 'osascript' "$notify_log"
+
 launch_home="$tmp_dir/launch home & test"
 HOME="$launch_home" "$launch_installer" \
   --hour 7 \
@@ -212,6 +233,7 @@ git -C "$openclaw_repo" commit -qm fixture
 matt_repo="$fixture_root/matt"
 create_git_fixture "$matt_repo"
 mkdir -p "$matt_repo/skills/engineering/fixture-skill" \
+  "$matt_repo/skills/engineering/removed-skill" \
   "$matt_repo/skills/deprecated/old-skill"
 cat >"$matt_repo/skills/engineering/fixture-skill/SKILL.md" <<'EOF'
 ---
@@ -219,6 +241,8 @@ name: fixture-skill
 description: Test fixture.
 ---
 EOF
+cp "$matt_repo/skills/engineering/fixture-skill/SKILL.md" \
+  "$matt_repo/skills/engineering/removed-skill/SKILL.md"
 cp "$matt_repo/skills/engineering/fixture-skill/SKILL.md" \
   "$matt_repo/skills/deprecated/old-skill/SKILL.md"
 git -C "$matt_repo" add .
@@ -257,6 +281,7 @@ for target in \
   [[ -L "$target/sim-use" ]]
   [[ -L "$target/autoreview" ]]
   [[ -L "$target/fixture-skill" ]]
+  [[ -L "$target/removed-skill" ]]
   [[ -L "$target/code-simplifier" ]]
   grep -q '^model: opus$' "$target/code-simplifier/SKILL.md"
   [[ ! -e "$target/old-skill" ]]
@@ -274,6 +299,40 @@ for skill in \
   [[ ! -L "$pack_home/.pi/agent/skills/$skill" ]]
 done
 "$update_command" --dry-run >/dev/null
+
+# Skills removed upstream are removed from every target, while an unmanaged
+# same-name symlink is preserved. A failed fetch must not reuse stale FETCH_HEAD
+# and report success.
+user_removed_skill="$pack_home/user-skills/removed-skill"
+mkdir -p "$user_removed_skill"
+cp "$matt_repo/skills/engineering/removed-skill/SKILL.md" "$user_removed_skill/SKILL.md"
+rm "$pack_home/.claude/skills/removed-skill"
+ln -s "$user_removed_skill" "$pack_home/.claude/skills/removed-skill"
+git -C "$matt_repo" rm -qr skills/engineering/removed-skill
+git -C "$matt_repo" commit -qm remove-skill
+HOME="$pack_home" \
+AGENT_SKILLS_TARGETS="$pack_home/.agents/skills:$pack_home/.claude/skills:$pack_home/.codex/skills:$pack_home/.dsh/skills" \
+MATTPOCOCK_SKILLS_REPO_URL="$matt_repo" \
+  "$repo_root/updaters/update-mattpocock-skills" >/dev/null
+for target in \
+  "$pack_home/.agents/skills" \
+  "$pack_home/.codex/skills" \
+  "$pack_home/.dsh/skills"; do
+  if [[ -L "$target/removed-skill" ]]; then
+    printf 'Removed upstream skill left a stale managed link: %s\n' "$target/removed-skill" >&2
+    exit 1
+  fi
+done
+[[ "$(readlink "$pack_home/.claude/skills/removed-skill")" == "$user_removed_skill" ]]
+failed_fetch_status=0
+HOME="$pack_home" \
+AGENT_SKILLS_TARGETS="$pack_home/.agents/skills" \
+MATTPOCOCK_SKILLS_REPO_URL="$fixture_root/missing-matt-repository" \
+  "$repo_root/updaters/update-mattpocock-skills" >/dev/null 2>&1 || failed_fetch_status=$?
+if [[ "$failed_fetch_status" -eq 0 ]]; then
+  echo 'Matt updater reported success after its fetch failed.' >&2
+  exit 1
+fi
 
 # A nonblank DSH_HOME replaces the default DSH root, and ~/ expands like dsh.
 custom_dsh_home="$pack_home/custom-dsh-home"

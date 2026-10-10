@@ -14,11 +14,17 @@ printf 'Matt Pocock skills\n'
 printf '  source: %s\n' "$url"
 printf '  revision: %s\n' "$revision"
 
-installed=0
+skill_sources=()
 while IFS= read -r -d '' skill_md; do
-  source_dir="$(dirname "$skill_md")"
+  skill_sources+=("$(dirname "$skill_md")")
+done < <(find "$repository/skills" -name SKILL.md -not -path '*/deprecated/*' -print0)
+
+remove_stale_skill_links "$repository/skills" "${skill_sources[@]}"
+
+installed=0
+for source_dir in "${skill_sources[@]}"; do
   link_skill_to_targets "$source_dir" "$(basename "$source_dir")"
   installed=$((installed + 1))
-done < <(find "$repository/skills" -name SKILL.md -not -path '*/deprecated/*' -print0)
+done
 
 printf '  installed: %d non-deprecated skill(s)\n' "$installed"

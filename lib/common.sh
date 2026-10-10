@@ -138,22 +138,53 @@ link_skill_to_targets() {
     "$skill_name" "$linked" "$skipped"
 }
 
+remove_stale_skill_links() {
+  local source_root="$1"
+  shift
+  local target_root destination existing_source active_source
+  local keep
+
+  while IFS= read -r target_root; do
+    [[ -d "$target_root" ]] || continue
+    while IFS= read -r -d '' destination; do
+      existing_source="$(readlink "$destination" || true)"
+      [[ "$existing_source" == "$source_root"/* ]] || continue
+
+      keep=0
+      for active_source in "$@"; do
+        if [[ "$existing_source" == "$active_source" ]]; then
+          keep=1
+          break
+        fi
+      done
+      if [[ "$keep" -eq 0 ]]; then
+        rm "$destination"
+        printf 'removed stale managed skill link: %s\n' "$destination"
+      fi
+    done < <(find "$target_root" -maxdepth 1 -type l -print0)
+  done < <(agent_skill_targets; printf '%s\n' "$HOME/.pi/agent/skills")
+}
+
 update_shallow_checkout() {
   local repository="$1"
   local url="$2"
   local ref="${3:-main}"
+  local current_url
 
-  mkdir -p "$(dirname "$repository")"
+  mkdir -p "$(dirname "$repository")" || return $?
   if [[ ! -d "$repository/.git" ]]; then
-    rm -rf "$repository"
-    git init -q "$repository"
-    git -C "$repository" remote add origin "$url"
-  elif [[ "$(git -C "$repository" remote get-url origin 2>/dev/null || true)" != "$url" ]]; then
-    git -C "$repository" remote set-url origin "$url"
+    rm -rf "$repository" || return $?
+    git init -q "$repository" || return $?
+    git -C "$repository" remote add origin "$url" || return $?
+  else
+    current_url="$(git -C "$repository" remote get-url origin 2>/dev/null || true)"
+    if [[ "$current_url" != "$url" ]]; then
+      git -C "$repository" remote set-url origin "$url" || return $?
+    fi
   fi
 
-  git -C "$repository" fetch --depth 1 origin "$ref"
-  git -C "$repository" checkout -q --detach FETCH_HEAD
-  git -C "$repository" reset --hard -q FETCH_HEAD
+  git -C "$repository" fetch --depth 1 origin "$ref" || return $?
+  git -C "$repository" checkout -q --detach FETCH_HEAD || return $?
+  git -C "$repository" reset --hard -q FETCH_HEAD || return $?
   git -C "$repository" rev-parse --short HEAD
 }
