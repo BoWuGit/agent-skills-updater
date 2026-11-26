@@ -52,6 +52,7 @@ agent_skill_targets() {
   [[ -d "$HOME/.codex" ]] && printf '%s\n' "$HOME/.codex/skills"
   [[ -d "$HOME/.config/agents" ]] && printf '%s\n' "$HOME/.config/agents/skills"
   [[ -d "$HOME/.cursor" ]] && printf '%s\n' "$HOME/.cursor/skills"
+  [[ -d "$HOME/.gemini/config" ]] && printf '%s\n' "$HOME/.gemini/config/skills"
   [[ -d "$dsh_home" ]] && printf '%s\n' "$dsh_home/skills"
 }
 

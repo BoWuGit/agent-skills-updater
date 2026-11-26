@@ -254,6 +254,7 @@ mkdir -p \
   "$pack_home/.claude" \
   "$pack_home/.codex" \
   "$pack_home/.dsh" \
+  "$pack_home/.gemini/config" \
   "$pack_home/.pi/agent/skills" \
   "$legacy_pi_source"
 cp "$matt_repo/skills/engineering/fixture-skill/SKILL.md" "$legacy_pi_source/SKILL.md"
@@ -276,6 +277,7 @@ for target in \
   "$pack_home/.agents/skills" \
   "$pack_home/.claude/skills" \
   "$pack_home/.codex/skills" \
+  "$pack_home/.gemini/config/skills" \
   "$pack_home/.dsh/skills"; do
   [[ -L "$target/thermo-nuclear-code-quality-review" ]]
   [[ -L "$target/sim-use" ]]
@@ -311,12 +313,12 @@ ln -s "$user_removed_skill" "$pack_home/.claude/skills/removed-skill"
 git -C "$matt_repo" rm -qr skills/engineering/removed-skill
 git -C "$matt_repo" commit -qm remove-skill
 HOME="$pack_home" \
-AGENT_SKILLS_TARGETS="$pack_home/.agents/skills:$pack_home/.claude/skills:$pack_home/.codex/skills:$pack_home/.dsh/skills" \
 MATTPOCOCK_SKILLS_REPO_URL="$matt_repo" \
   "$repo_root/updaters/update-mattpocock-skills" >/dev/null
 for target in \
   "$pack_home/.agents/skills" \
   "$pack_home/.codex/skills" \
+  "$pack_home/.gemini/config/skills" \
   "$pack_home/.dsh/skills"; do
   if [[ -L "$target/removed-skill" ]]; then
     printf 'Removed upstream skill left a stale managed link: %s\n' "$target/removed-skill" >&2

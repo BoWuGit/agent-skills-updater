@@ -1,6 +1,6 @@
 # Agent Skills Pack & Updater
 
-An opinionated, batteries-included collection of the Agent Skills I use, with one-command installation across Claude Code, Codex, DeepSeek Harness (DSH), Pi, Amp, Cursor, and compatible harnesses.
+An opinionated, batteries-included collection of the Agent Skills I use, with one-command installation across Claude Code, Codex, DeepSeek Harness (DSH), Pi, Amp, Cursor, Google Antigravity, and compatible harnesses.
 
 The pack fetches skills directly from their official upstream repositories and provides repeatable updates. On macOS it can also update everything daily with `launchd`, retained logs, and failure notifications.
 
@@ -71,7 +71,10 @@ The canonical upstream checkouts live under:
 | Amp / agents standard | `~/.config/agents/skills` |
 | Pi | `~/.agents/skills` |
 | Cursor | `~/.cursor/skills` |
+| Google Antigravity | `~/.gemini/config/skills` |
 | DeepSeek Harness (DSH) | `$DSH_HOME/skills` or `~/.dsh/skills` |
+
+Launch Antigravity once to initialize `~/.gemini/config`, then run `update-all-skills` or wait for the next scheduled update. You can check the installed skills under **Customizations → Installed**. [Antigravity skills documentation](https://antigravity.google/docs/skills#antigravity-app-skill-locations)
 
 Pi's native `~/.pi/agent/skills` root is intentionally not targeted because Pi would otherwise discover every pack skill twice. Updates remove only redundant Pi symlinks previously created by this pack; user-owned files and directories remain untouched.
 
@@ -153,6 +156,8 @@ rm -rf "$HOME/.local/libexec/agent-skills-updater"
 Canonical source checkouts and logs are intentionally retained. Remove `~/.local/share/agent-skills-updater` only if you no longer need the installed skill symlink targets.
 
 ## 中文说明
+
+首次启动 Google Antigravity 后，更新器会自动将 skills 链接到 `~/.gemini/config/skills`。可以手动运行 `update-all-skills`，也可以等下一次定时更新。
 
 这个仓库现在不只是自动更新框架，而是一套可以直接安装的 Skills 组合。运行 `./install.sh` 后，会从各自官方上游获取 `thermo-nuclear-code-quality-review`、`sim-use`、OpenClaw `autoreview`、Matt Pocock 的全部非废弃 Skills，以及 Anthropic 未修改的原版 `code-simplifier`。它支持 Claude Code、Codex、DeepSeek Harness（DSH）、Pi、Amp、Cursor；Pi 直接使用公共的 `~/.agents/skills`，避免与 `~/.pi/agent/skills` 重复冲突；DSH 默认安装到 `~/.dsh/skills`，也支持 `$DSH_HOME`。已通过 Homebrew 安装的 sim-use CLI 会先升级，再由官方 `sim-use init` 安装该二进制内置的 Skill，避免命令与文档错配。macOS 上默认每天 10:00 自动更新，成功时保持安静，失败或需要人工 review 时才通知。
 
