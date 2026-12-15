@@ -157,9 +157,15 @@ Canonical source checkouts and logs are intentionally retained. Remove `~/.local
 
 ## 中文说明
 
-首次启动 Google Antigravity 后，更新器会自动将 skills 链接到 `~/.gemini/config/skills`。可以手动运行 `update-all-skills`，也可以等下一次定时更新。
+运行 `./install.sh` 即可安装这套 Agent Skills，支持 Claude Code、Codex、DeepSeek Harness（DSH）、Pi、Amp、Cursor 和 Google Antigravity。macOS 上默认每天 10:00 自动更新，仅在更新失败或需要人工审核时通知。
 
-这个仓库现在不只是自动更新框架，而是一套可以直接安装的 Skills 组合。运行 `./install.sh` 后，会从各自官方上游获取 `thermo-nuclear-code-quality-review`、`sim-use`、OpenClaw `autoreview`、Matt Pocock 的全部非废弃 Skills，以及 Anthropic 未修改的原版 `code-simplifier`。它支持 Claude Code、Codex、DeepSeek Harness（DSH）、Pi、Amp、Cursor；Pi 直接使用公共的 `~/.agents/skills`，避免与 `~/.pi/agent/skills` 重复冲突；DSH 默认安装到 `~/.dsh/skills`，也支持 `$DSH_HOME`。已通过 Homebrew 安装的 sim-use CLI 会先升级，再由官方 `sim-use init` 安装该二进制内置的 Skill，避免命令与文档错配。macOS 上默认每天 10:00 自动更新，成功时保持安静，失败或需要人工 review 时才通知。
+更新器默认根据各工具的配置目录创建符号链接：
+
+- **Google Antigravity** 首次启动后会创建 `~/.gemini/config`。随后运行 `update-all-skills` 或等待下次定时更新，即可将技能链接到 `~/.gemini/config/skills`。
+- **DSH** 默认使用 `~/.dsh/skills`。如果设置了 `DSH_HOME`，更新器会使用 `$DSH_HOME/skills`。
+- **Pi** 直接读取共享目录 `~/.agents/skills`，更新器不会在 `~/.pi/agent/skills` 重复创建链接。
+
+技能包包含 `thermo-nuclear-code-quality-review`、`sim-use`、OpenClaw 的 `autoreview`、Matt Pocock 的全部非废弃技能，以及 Anthropic 的原版 `code-simplifier`。如果已通过 Homebrew 安装 sim-use CLI，更新器默认先升级 CLI，再运行 `sim-use init` 安装配套技能。
 
 ## Development
 

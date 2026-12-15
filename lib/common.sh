@@ -54,6 +54,7 @@ agent_skill_targets() {
   [[ -d "$HOME/.cursor" ]] && printf '%s\n' "$HOME/.cursor/skills"
   [[ -d "$HOME/.gemini/config" ]] && printf '%s\n' "$HOME/.gemini/config/skills"
   [[ -d "$dsh_home" ]] && printf '%s\n' "$dsh_home/skills"
+  return 0
 }
 
 link_skill_to_targets() {

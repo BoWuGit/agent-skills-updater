@@ -16,6 +16,15 @@ assert_absent() {
   [[ ! -e "$1" && ! -L "$1" ]]
 }
 
+# A Gemini directory alone does not imply Antigravity has been initialized.
+# Target discovery must also succeed when DSH is absent.
+mkdir -p "$HOME/.gemini"
+detected="$(agent_skill_targets)"
+[[ "$detected" == "$HOME/.agents/skills" ]]
+mkdir -p "$HOME/.gemini/config"
+detected="$(agent_skill_targets)"
+[[ "$detected" == "$HOME/.agents/skills"$'\n'"$HOME/.gemini/config/skills" ]]
+
 source_dir="$AGENT_SKILLS_DATA_HOME/sources/fixture-skill"
 mkdir -p "$source_dir"
 printf 'Unmodified upstream fixture\n' >"$source_dir/SKILL.md"
@@ -25,7 +34,7 @@ mkdir -p "$HOME/.claude" "$HOME/.codex" "$HOME/.config/agents" \
 export DSH_HOME="$HOME/custom dsh"
 targets=()
 while IFS= read -r target; do targets+=("$target"); done < <(agent_skill_targets)
-[[ "${#targets[@]}" -eq 6 ]]
+[[ "${#targets[@]}" -eq 7 ]]
 pi_alias="$HOME/.pi/agent/skills/fixture-skill"
 
 # Unset defaults to enabled. Disable across every detected target, including
