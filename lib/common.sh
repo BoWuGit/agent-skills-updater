@@ -171,6 +171,7 @@ update_shallow_checkout() {
   local repository="$1"
   local url="$2"
   local ref="${3:-main}"
+  local required_path="${4:-}"
   local current_url
 
   mkdir -p "$(dirname "$repository")" || return $?
@@ -186,6 +187,10 @@ update_shallow_checkout() {
   fi
 
   git -C "$repository" fetch --depth 1 origin "$ref" || return $?
+  # Keep existing links usable if a single-skill upstream moves its files.
+  if [[ -n "$required_path" ]]; then
+    git -C "$repository" cat-file -e "FETCH_HEAD:$required_path" || return $?
+  fi
   git -C "$repository" checkout -q --detach FETCH_HEAD || return $?
   git -C "$repository" reset --hard -q FETCH_HEAD || return $?
   git -C "$repository" rev-parse --short HEAD

@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=../lib/common.sh
+source "$script_dir/../lib/common.sh"
+
+url="${EMIL_SKILLS_REPO_URL:-https://github.com/emilkowalski/skills.git}"
+repository="$(agent_skills_source_home)/emilkowalski-skills"
+revision="$(update_shallow_checkout "$repository" "$url" "${EMIL_SKILLS_REF:-main}" skills/ui-research/SKILL.md)"
+printf 'Emil Kowalski ui-research\n  source: %s\n  revision: %s\n' "$url" "$revision"
+link_skill_to_targets "$repository/skills/ui-research" ui-research

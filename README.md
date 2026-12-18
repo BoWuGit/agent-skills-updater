@@ -12,6 +12,7 @@ The pack fetches skills directly from their official upstream repositories and p
 | [LY Corporation](https://github.com/lycorp-jp/sim-use) | `sim-use` |
 | [OpenClaw](https://github.com/openclaw/agent-skills) | `autoreview` |
 | [Matt Pocock](https://github.com/mattpocock/skills) | Every non-deprecated skill in the upstream collection |
+| [Emil Kowalski](https://github.com/emilkowalski/skills) | `ui-research` |
 | [Anthropic](https://github.com/anthropics/claude-plugins-official) | The official, unmodified `code-simplifier` |
 
 See [Skill sources and distribution strategy](docs/skill-sources.md) for provenance, licenses, and the supply-chain model. The design note [What `dsh-find-simplifications` teaches this pack](docs/dsh-find-simplifications-review.md) records the evidence-first simplification rubric used here.
@@ -165,7 +166,7 @@ Canonical source checkouts and logs are intentionally retained. Remove `~/.local
 - **DSH** 默认使用 `~/.dsh/skills`。如果设置了 `DSH_HOME`，更新器会使用 `$DSH_HOME/skills`。
 - **Pi** 直接读取共享目录 `~/.agents/skills`，更新器不会在 `~/.pi/agent/skills` 重复创建链接。
 
-技能包包含 `thermo-nuclear-code-quality-review`、`sim-use`、OpenClaw 的 `autoreview`、Matt Pocock 的全部非废弃技能，以及 Anthropic 的原版 `code-simplifier`。如果已通过 Homebrew 安装 sim-use CLI，更新器默认先升级 CLI，再运行 `sim-use init` 安装配套技能。
+技能包包含 `thermo-nuclear-code-quality-review`、`sim-use`、OpenClaw 的 `autoreview`、Emil Kowalski 的 `ui-research`、Matt Pocock 的全部非废弃技能，以及 Anthropic 的原版 `code-simplifier`。如果已通过 Homebrew 安装 sim-use CLI，更新器默认先升级 CLI，再运行 `sim-use init` 安装配套技能。
 
 ## Development
 

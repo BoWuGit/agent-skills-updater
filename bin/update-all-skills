@@ -16,6 +16,7 @@ Install or update this pack's complete skill set in every detected harness:
   - thermo-nuclear-code-quality-review
   - sim-use
   - OpenClaw autoreview
+  - Emil Kowalski ui-research
   - all non-deprecated Matt Pocock skills
   - Anthropic's official code-simplifier
 
@@ -103,6 +104,10 @@ run_update \
 run_update \
   "OpenClaw agent skills (autoreview)" \
   "$updaters_dir/update-openclaw-agent-skills"
+
+run_update \
+  "Emil Kowalski ui-research" \
+  "$updaters_dir/update-ui-research"
 
 run_update \
   "Matt Pocock skills" \

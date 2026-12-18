@@ -230,6 +230,14 @@ EOF
 git -C "$openclaw_repo" add .
 git -C "$openclaw_repo" commit -qm fixture
 
+emil_repo="$fixture_root/emil"
+create_git_fixture "$emil_repo"
+mkdir -p "$emil_repo/skills/ui-research" "$emil_repo/skills/unrelated"
+echo 'version one' >"$emil_repo/skills/ui-research/SKILL.md"
+cp "$emil_repo/skills/ui-research/SKILL.md" "$emil_repo/skills/unrelated/SKILL.md"
+git -C "$emil_repo" add .
+git -C "$emil_repo" commit -qm fixture
+
 matt_repo="$fixture_root/matt"
 create_git_fixture "$matt_repo"
 mkdir -p "$matt_repo/skills/engineering/fixture-skill" \
@@ -267,6 +275,7 @@ SIM_USE_REPO_URL="$sim_repo" \
 SIM_USE_REF=main \
 SIM_USE_BINARY_UPDATE=off \
 OPENCLAW_SKILLS_REPO_URL="$openclaw_repo" \
+EMIL_SKILLS_REPO_URL="$emil_repo" \
 MATTPOCOCK_SKILLS_REPO_URL="$matt_repo" \
 CODE_SIMPLIFIER_SKILL_URL="file://$fixture_root/code-simplifier.md" \
   "$repo_root/install.sh" --no-schedule
@@ -282,6 +291,8 @@ for target in \
   [[ -L "$target/thermo-nuclear-code-quality-review" ]]
   [[ -L "$target/sim-use" ]]
   [[ -L "$target/autoreview" ]]
+  [[ -L "$target/ui-research" ]]
+  [[ ! -e "$target/unrelated" ]]
   [[ -L "$target/fixture-skill" ]]
   [[ -L "$target/removed-skill" ]]
   [[ -L "$target/code-simplifier" ]]
@@ -295,12 +306,29 @@ for skill in \
   thermo-nuclear-code-quality-review \
   sim-use \
   autoreview \
+  ui-research \
   fixture-skill \
   code-simplifier; do
   [[ ! -e "$pack_home/.pi/agent/skills/$skill" ]]
   [[ ! -L "$pack_home/.pi/agent/skills/$skill" ]]
 done
 "$update_command" --dry-run >/dev/null
+
+update_emil_fixture() {
+  HOME="$pack_home" EMIL_SKILLS_REPO_URL="$emil_repo" "$repo_root/updaters/update-ui-research"
+}
+echo 'version two' >"$emil_repo/skills/ui-research/SKILL.md"
+git -C "$emil_repo" commit -qam update
+update_emil_fixture >/dev/null
+emil_skill="$pack_home/.codex/skills/ui-research/SKILL.md"
+grep -q 'version two' "$emil_skill"
+git -C "$emil_repo" rm -qr skills/ui-research
+git -C "$emil_repo" commit -qm remove
+if update_emil_fixture >/dev/null 2>&1; then
+  echo "Missing upstream ui-research should fail" >&2
+  exit 1
+fi
+grep -q 'version two' "$emil_skill"
 
 # Skills removed upstream are removed from every target, while an unmanaged
 # same-name symlink is preserved. A failed fetch must not reuse stale FETCH_HEAD

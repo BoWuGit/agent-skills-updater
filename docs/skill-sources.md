@@ -10,6 +10,7 @@ See the [skill context audit](skill-context-audit.md) for the rationale behind o
 | `sim-use` | [LY Corporation `sim-use`](https://github.com/lycorp-jp/sim-use) | [Apache-2.0](https://github.com/lycorp-jp/sim-use/blob/main/LICENSE) | Upgrade an existing Homebrew CLI first, then use its official `sim-use init` interface to install and link the Skill bundled with that executable. |
 | `autoreview` | [OpenClaw `agent-skills`](https://github.com/openclaw/agent-skills) | [MIT](https://github.com/openclaw/agent-skills/blob/main/LICENSE) | Shallow-fetch the official repository and link only `autoreview`. |
 | All non-deprecated Matt Pocock skills | [Matt Pocock `skills`](https://github.com/mattpocock/skills) | [MIT](https://github.com/mattpocock/skills/blob/main/LICENSE) | Shallow-fetch the official repository and link every directory containing `SKILL.md`, excluding `deprecated`. |
+| `ui-research` | [Emil Kowalski](https://github.com/emilkowalski/skills/tree/main/skills/ui-research) | [MIT](https://github.com/emilkowalski/skills/blob/main/LICENSE) | Shallow-fetch main and link only `skills/ui-research`. |
 | `code-simplifier` | [Anthropic `claude-plugins-official`](https://github.com/anthropics/claude-plugins-official/tree/main/plugins/code-simplifier) | [Apache-2.0](https://github.com/anthropics/claude-plugins-official/blob/main/plugins/code-simplifier/LICENSE) | Fetch Anthropic's unmodified agent file at runtime, validate its frontmatter, record its SHA-256, and expose it as `SKILL.md`. |
 
 ## Official code-simplifier compatibility
