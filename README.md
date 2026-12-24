@@ -14,6 +14,7 @@ The pack fetches skills directly from their official upstream repositories and p
 | [Matt Pocock](https://github.com/mattpocock/skills) | Every non-deprecated skill in the upstream collection |
 | [Emil Kowalski](https://github.com/emilkowalski/skills) | `ui-research` |
 | [Anthropic](https://github.com/anthropics/claude-plugins-official) | The official, unmodified `code-simplifier` |
+| [LCU](https://github.com/amontlabs/lcu) | Updates an already-installed LCU release (excludes Codex, which has native Computer Use) |
 
 See [Skill sources and distribution strategy](docs/skill-sources.md) for provenance, licenses, and the supply-chain model. The design note [What `dsh-find-simplifications` teaches this pack](docs/dsh-find-simplifications-review.md) records the evidence-first simplification rubric used here.
 
@@ -98,6 +99,8 @@ The runner is fail-late: all independent sources are attempted even if one fails
 
 The `sim-use` updater treats the Homebrew CLI and its bundled skill as one release pair. When the `lycorp-jp/tap/sim-use` formula is already installed, it upgrades the CLI first and then delegates skill installation to the official `sim-use init` command, so the executable supplies its own matching Skill payload. A failed CLI upgrade stops only the sim-use updater before it changes the skill; the other independent skill sources still run. It never installs the formula implicitly—use `./install.sh --with-sim-use-binary` for the initial installation.
 
+The `LCU` updater upgrades an already-installed [amontlabs/lcu](https://github.com/amontlabs/lcu) release via `lcu update --yes` and prunes superseded generations (`--keep 2 --yes` by default). It never installs LCU implicitly, skips cleanly when LCU is absent, and always excludes Codex because Codex ships native Computer Use.
+
 | Status | Meaning | Scheduled notification |
 | --- | --- | --- |
 | `0` | Every updater succeeded | None |
@@ -130,6 +133,8 @@ Run the scheduled wrapper immediately:
 `~/.config/agent-skills-updater/config` is a local shell configuration file. Use it to select targets, disable individual skills, opt into conflict replacement, or pin upstream refs to commits/tags. See [`config.example`](config.example).
 
 Most defaults track upstream `main` branches so skills stay current. sim-use instead installs the Skill bundled inside the local CLI to keep its command contract synchronized. Setting `SIM_USE_REF` or `SIM_USE_REPO_URL` explicitly opts into direct Git sourcing and bypasses that pairing. Set `SIM_USE_BINARY_UPDATE=off` to disable automatic upgrades of an already-installed Homebrew formula, or `SIM_USE_BINARY_UPDATE=install` to let the updater install it when absent. For sensitive or reproducible environments, pin revisions and review skill changes before using them.
+
+For LCU, `LCU_UPDATE` accepts `auto` (default) or `off`; `LCU_PRUNE_KEEP` sets how many release generations `lcu prune` retains (default `2`; `0` or `off` disables pruning). Set `LCU_AGENTS` to `auto` or whitespace-separated non-Codex agent IDs (for example `antigravity pi claude-code`) to run `lcu setup` after updating—`codex` is always skipped and `all` is rejected. Override the detected launcher path with `LCU_PREFIX` or `LCU_BIN`.
 
 ### Disable individual skills
 
@@ -166,7 +171,7 @@ Canonical source checkouts and logs are intentionally retained. Remove `~/.local
 - **DSH** 默认使用 `~/.dsh/skills`。如果设置了 `DSH_HOME`，更新器会使用 `$DSH_HOME/skills`。
 - **Pi** 直接读取共享目录 `~/.agents/skills`，更新器不会在 `~/.pi/agent/skills` 重复创建链接。
 
-技能包包含 `thermo-nuclear-code-quality-review`、`sim-use`、OpenClaw 的 `autoreview`、Emil Kowalski 的 `ui-research`、Matt Pocock 的全部非废弃技能，以及 Anthropic 的原版 `code-simplifier`。如果已通过 Homebrew 安装 sim-use CLI，更新器默认先升级 CLI，再运行 `sim-use init` 安装配套技能。
+技能包包含 `thermo-nuclear-code-quality-review`、`sim-use`、OpenClaw 的 `autoreview`、Emil Kowalski 的 `ui-research`、Matt Pocock 的全部非废弃技能，以及 Anthropic 的原版 `code-simplifier`。如果已通过 Homebrew 安装 sim-use CLI，更新器默认先升级 CLI，再运行 `sim-use init` 安装配套技能。如果本机已安装 [LCU](https://github.com/amontlabs/lcu)（`amontlabs/lcu`），更新器也会自动运行 `lcu update --yes` 并保留最近 2 个版本；由于 Codex 自带原生 Computer Use，LCU 更新器会排除 Codex。
 
 ## Development
 

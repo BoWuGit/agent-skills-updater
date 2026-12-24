@@ -19,6 +19,7 @@ Install or update this pack's complete skill set in every detected harness:
   - Emil Kowalski ui-research
   - all non-deprecated Matt Pocock skills
   - Anthropic's official code-simplifier
+  - LCU (amontlabs/lcu, excluding Codex)
 
 Exit statuses:
   0  Every updater succeeded.
@@ -116,6 +117,10 @@ run_update \
 run_update \
   "code-simplifier (official)" \
   "$updaters_dir/update-code-simplifier"
+
+run_update \
+  "LCU (amontlabs/lcu)" \
+  "$updaters_dir/update-lcu"
 
 printf '\nSummary\n'
 for ((i = 0; i < ${#labels[@]}; i++)); do

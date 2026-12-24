@@ -8,6 +8,7 @@
 #   - Emil Kowalski ui-research
 #   - every non-deprecated Matt Pocock skill
 #   - Anthropic's official code-simplifier
+#   - LCU (amontlabs/lcu, excluding Codex)
 #
 # It runs every updater even after a failure and returns one aggregate status.
 set -euo pipefail

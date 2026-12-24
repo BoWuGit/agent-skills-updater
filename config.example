@@ -34,3 +34,17 @@
 # export OPENCLAW_SKILLS_REF="<commit-or-tag>"
 # export MATTPOCOCK_SKILLS_REF="<commit-or-tag>"
 # export CODE_SIMPLIFIER_REF="<commit-or-tag>"
+
+# LCU (amontlabs/lcu) updates an already-installed release non-interactively
+# via `lcu update --yes` and prunes superseded generations. It never installs
+# LCU implicitly and always excludes Codex (Codex has native Computer Use).
+# Set LCU_UPDATE=off to skip LCU updates.
+# export LCU_UPDATE=auto
+# Number of LCU release generations to retain when pruning (positive integer, 0, or off).
+# export LCU_PRUNE_KEEP=2
+# Optional non-Codex harness sync after updating (e.g. "auto" or "antigravity pi claude-code").
+# "codex" is ignored and "all" is rejected because Codex uses native Computer Use.
+# export LCU_AGENTS=""
+# Optional custom LCU installation location.
+# export LCU_PREFIX="$HOME/.local/share/lcu"
+# export LCU_BIN="$HOME/.local/share/lcu/current/bin/lcu"

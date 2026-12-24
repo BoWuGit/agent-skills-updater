@@ -278,6 +278,7 @@ OPENCLAW_SKILLS_REPO_URL="$openclaw_repo" \
 EMIL_SKILLS_REPO_URL="$emil_repo" \
 MATTPOCOCK_SKILLS_REPO_URL="$matt_repo" \
 CODE_SIMPLIFIER_SKILL_URL="file://$fixture_root/code-simplifier.md" \
+LCU_PREFIX="$pack_home/.local/share/lcu" \
   "$repo_root/install.sh" --no-schedule
 
 update_command="$pack_home/.local/bin/update-all-skills"
@@ -312,7 +313,116 @@ for skill in \
   [[ ! -e "$pack_home/.pi/agent/skills/$skill" ]]
   [[ ! -L "$pack_home/.pi/agent/skills/$skill" ]]
 done
-"$update_command" --dry-run >/dev/null
+dry_run_output="$("$update_command" --dry-run)"
+printf '%s\n' "$dry_run_output" | grep -q 'LCU (amontlabs/lcu)'
+printf '%s\n' "$dry_run_output" | grep -q 'update-lcu'
+
+# LCU updater: offline checks for missing binary, update/prune, failure
+# propagation, invalid config, and unconditional Codex exclusion.
+lcu_missing_home="$tmp_dir/lcu-missing-home"
+mkdir -p "$lcu_missing_home"
+lcu_missing_output="$(
+  HOME="$lcu_missing_home" \
+  PATH="/usr/bin:/bin" \
+    "$repo_root/updaters/update-lcu"
+)"
+printf '%s\n' "$lcu_missing_output" | grep -qi 'skipping'
+
+lcu_home="$tmp_dir/lcu-home"
+lcu_bin_dir="$lcu_home/.local/share/lcu/current/bin"
+lcu_log="$tmp_dir/lcu.log"
+mkdir -p "$lcu_bin_dir"
+cat >"$lcu_bin_dir/lcu" <<EOF
+#!/usr/bin/env bash
+printf '%s\n' "\$*" >> "$lcu_log"
+if [[ "\${1:-}" == "--version" ]]; then
+  printf 'lcu 0.18.1\n'
+  exit 0
+fi
+if [[ "\${1:-}" == "update" ]]; then
+  exit "\${FAKE_LCU_UPDATE_STATUS:-0}"
+fi
+exit 0
+EOF
+chmod +x "$lcu_bin_dir/lcu"
+
+: >"$lcu_log"
+HOME="$lcu_home" "$repo_root/updaters/update-lcu" >/dev/null
+grep -Fxq 'update --yes' "$lcu_log"
+grep -Fxq 'prune --keep 2 --yes' "$lcu_log"
+if grep -q '^setup ' "$lcu_log"; then
+  echo 'Default LCU update unexpectedly invoked setup.' >&2
+  exit 1
+fi
+
+: >"$lcu_log"
+lcu_fail_status=0
+HOME="$lcu_home" FAKE_LCU_UPDATE_STATUS=7 \
+  "$repo_root/updaters/update-lcu" >/dev/null 2>&1 || lcu_fail_status=$?
+[[ "$lcu_fail_status" -eq 7 ]]
+grep -Fxq 'update --yes' "$lcu_log"
+if grep -q '^prune ' "$lcu_log" || grep -q '^setup ' "$lcu_log"; then
+  echo 'Failed LCU update must not run prune or setup.' >&2
+  exit 1
+fi
+
+: >"$lcu_log"
+HOME="$lcu_home" LCU_UPDATE=off "$repo_root/updaters/update-lcu" >/dev/null
+[[ ! -s "$lcu_log" ]]
+
+for invalid_case in 'LCU_UPDATE=bogus' 'LCU_PRUNE_KEEP=bogus' 'LCU_AGENTS=all'; do
+  : >"$lcu_log"
+  invalid_status=0
+  HOME="$lcu_home" env "$invalid_case" \
+    "$repo_root/updaters/update-lcu" >/dev/null 2>&1 || invalid_status=$?
+  if [[ "$invalid_status" -ne 2 ]]; then
+    printf 'Expected exit 2 for %s, got %d\n' "$invalid_case" "$invalid_status" >&2
+    exit 1
+  fi
+  if [[ -s "$lcu_log" ]]; then
+    printf 'Invalid config %s must not invoke lcu.\n' "$invalid_case" >&2
+    exit 1
+  fi
+done
+
+: >"$lcu_log"
+HOME="$lcu_home" LCU_PRUNE_KEEP=off "$repo_root/updaters/update-lcu" >/dev/null
+grep -Fxq 'update --yes' "$lcu_log"
+if grep -q '^prune ' "$lcu_log"; then
+  echo 'LCU_PRUNE_KEEP=off must not invoke prune.' >&2
+  exit 1
+fi
+
+mkdir -p \
+  "$lcu_home/.codex" \
+  "$lcu_home/.claude" \
+  "$lcu_home/.pi/agent" \
+  "$lcu_home/.gemini/config" \
+  "$lcu_home/.dsh"
+
+: >"$lcu_log"
+HOME="$lcu_home" LCU_AGENTS=auto "$repo_root/updaters/update-lcu" >/dev/null
+grep -Fxq 'setup --agent claude-code --agent pi --agent antigravity --agent dsh --yes --allow-missing' "$lcu_log"
+if grep -Eq '^setup .*(codex|--agent auto|--agent all)' "$lcu_log"; then
+  echo 'LCU_AGENTS=auto must exclude codex and expand auto.' >&2
+  exit 1
+fi
+
+: >"$lcu_log"
+HOME="$lcu_home" LCU_AGENTS='codex antigravity claude pi' \
+  "$repo_root/updaters/update-lcu" >/dev/null
+grep -Fxq 'setup --agent antigravity --agent claude-code --agent pi --yes --allow-missing' "$lcu_log"
+if grep -q '^setup .*codex' "$lcu_log"; then
+  echo 'Explicit LCU_AGENTS must skip codex.' >&2
+  exit 1
+fi
+
+: >"$lcu_log"
+HOME="$lcu_home" LCU_AGENTS='codex' "$repo_root/updaters/update-lcu" >/dev/null
+if grep -q '^setup ' "$lcu_log"; then
+  echo 'LCU_AGENTS=codex must not invoke setup.' >&2
+  exit 1
+fi
 
 update_emil_fixture() {
   HOME="$pack_home" EMIL_SKILLS_REPO_URL="$emil_repo" "$repo_root/updaters/update-ui-research"

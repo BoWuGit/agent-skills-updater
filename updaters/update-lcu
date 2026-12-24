@@ -1,0 +1,192 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+expand_home() {
+  local path="$1"
+  if [[ "$path" == "~" ]]; then
+    printf '%s\n' "$HOME"
+  elif [[ "$path" == "~/"* ]]; then
+    printf '%s\n' "$HOME/${path#\~/}"
+  else
+    printf '%s\n' "$path"
+  fi
+}
+
+lcu_update="${LCU_UPDATE:-auto}"
+case "$lcu_update" in
+  auto|off)
+    ;;
+  *)
+    printf 'Invalid LCU_UPDATE: %s (expected auto or off)\n' "$lcu_update" >&2
+    exit 2
+    ;;
+esac
+
+prune_keep="${LCU_PRUNE_KEEP-2}"
+if [[ "$prune_keep" == "off" || "$prune_keep" == "0" ]]; then
+  prune_keep="off"
+elif [[ "$prune_keep" =~ ^[0-9]+$ ]]; then
+  if ((10#$prune_keep < 1)); then
+    prune_keep="off"
+  else
+    prune_keep="$((10#$prune_keep))"
+  fi
+else
+  printf 'Invalid LCU_PRUNE_KEEP: %s (expected a positive integer, 0, or off)\n' \
+    "$prune_keep" >&2
+  exit 2
+fi
+
+sync_agents=()
+skipped_codex=0
+
+add_sync_agent() {
+  local candidate="$1"
+  local existing
+  if [[ "${#sync_agents[@]}" -gt 0 ]]; then
+    for existing in "${sync_agents[@]}"; do
+      if [[ "$existing" == "$candidate" ]]; then
+        return 0
+      fi
+    done
+  fi
+  sync_agents+=("$candidate")
+}
+
+detect_non_codex_agents() {
+  local dsh_home="$HOME/.dsh"
+  if [[ -n "${DSH_HOME:-}" && "${DSH_HOME//[[:space:]]/}" != "" ]]; then
+    dsh_home="$(expand_home "$DSH_HOME")"
+  fi
+
+  [[ -d "$HOME/.claude" || -f "$HOME/.claude.json" ]] && add_sync_agent claude-code
+  [[ -d "$HOME/.pi/agent" ]] && add_sync_agent pi
+  if [[ -d "$HOME/.gemini/config" \
+    || -d "$HOME/.gemini/antigravity" \
+    || -d "$HOME/.gemini/antigravity-cli" \
+    || -d "$HOME/.gemini/antigravity-ide" ]]; then
+    add_sync_agent antigravity
+  fi
+  [[ -d "$dsh_home" ]] && add_sync_agent dsh
+  return 0
+}
+
+raw_lcu_agents="${LCU_AGENTS:-}"
+if [[ -n "${raw_lcu_agents//[[:space:]]/}" ]]; then
+  had_noglob=0
+  case $- in
+    *f*) had_noglob=1 ;;
+  esac
+  set -f
+  for token in $raw_lcu_agents; do
+    case "$token" in
+      claude) token="claude-code" ;;
+      agy) token="antigravity" ;;
+      deepseek-harness) token="dsh" ;;
+      oh-my-pi) token="omp" ;;
+      hermes-agent) token="hermes" ;;
+    esac
+
+    case "$token" in
+      all)
+        [[ "$had_noglob" -eq 0 ]] && set +f
+        printf 'Invalid LCU_AGENTS token: all (includes codex; use "auto" or explicit non-Codex agent IDs)\n' >&2
+        exit 2
+        ;;
+      codex)
+        skipped_codex=1
+        ;;
+      auto)
+        detect_non_codex_agents
+        ;;
+      *)
+        if [[ "$token" =~ ^[a-z0-9][a-z0-9-]*$ ]]; then
+          add_sync_agent "$token"
+        else
+          [[ "$had_noglob" -eq 0 ]] && set +f
+          printf 'Invalid LCU_AGENTS token: %s\n' "$token" >&2
+          exit 2
+        fi
+        ;;
+    esac
+  done
+  [[ "$had_noglob" -eq 0 ]] && set +f
+fi
+
+if [[ "$lcu_update" == "off" ]]; then
+  printf 'LCU (amontlabs/lcu)\n'
+  printf '  status: disabled (LCU_UPDATE=off)\n'
+  exit 0
+fi
+
+lcu_bin=""
+if [[ -n "${LCU_BIN:-}" ]]; then
+  candidate="$(expand_home "$LCU_BIN")"
+  if [[ ! -x "$candidate" ]]; then
+    printf 'Configured LCU_BIN is not executable: %s\n' "$candidate" >&2
+    exit 1
+  fi
+  lcu_bin="$candidate"
+elif [[ -n "${LCU_PREFIX:-}" ]]; then
+  prefix="$(expand_home "$LCU_PREFIX")"
+  candidate="${prefix%/}/current/bin/lcu"
+  if [[ -x "$candidate" ]]; then
+    lcu_bin="$candidate"
+  fi
+else
+  if [[ "$(uname -s)" == "Darwin" ]]; then
+    candidates=("$HOME/.local/share/lcu/current/bin/lcu")
+  else
+    candidates=("/opt/lcu/current/bin/lcu" "$HOME/.local/share/lcu/current/bin/lcu")
+  fi
+
+  for candidate in "${candidates[@]}"; do
+    if [[ -x "$candidate" ]]; then
+      lcu_bin="$candidate"
+      break
+    fi
+  done
+
+  if [[ -z "$lcu_bin" ]]; then
+    candidate="$(command -v lcu 2>/dev/null || true)"
+    if [[ -n "$candidate" && -x "$candidate" ]]; then
+      lcu_bin="$candidate"
+    fi
+  fi
+fi
+
+if [[ -z "$lcu_bin" ]]; then
+  printf 'LCU (amontlabs/lcu)\n'
+  printf '  status: not installed (skipping; see https://github.com/amontlabs/lcu)\n'
+  exit 0
+fi
+
+before_version="$("$lcu_bin" --version 2>/dev/null || true)"
+printf 'LCU (amontlabs/lcu)\n'
+printf '  binary: %s\n' "$lcu_bin"
+printf '  before: %s\n' "${before_version:-unknown}"
+
+"$lcu_bin" update --yes
+
+after_version="$("$lcu_bin" --version 2>/dev/null || true)"
+printf '  after: %s\n' "${after_version:-unknown}"
+
+if [[ "$skipped_codex" -eq 1 ]]; then
+  printf '  skipping codex (Codex uses native Computer Use; LCU is excluded for Codex)\n'
+fi
+
+if [[ "${#sync_agents[@]}" -gt 0 ]]; then
+  setup_args=(setup)
+  for agent in "${sync_agents[@]}"; do
+    setup_args+=(--agent "$agent")
+  done
+  setup_args+=(--yes --allow-missing)
+  printf '  syncing non-Codex harness(es): %s\n' "${sync_agents[*]}"
+  "$lcu_bin" "${setup_args[@]}"
+fi
+
+if [[ "$prune_keep" != "off" ]]; then
+  "$lcu_bin" prune --keep "$prune_keep" --yes
+fi
+
+printf '  codex: excluded (Codex uses native Computer Use)\n'
